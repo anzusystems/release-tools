@@ -93,12 +93,15 @@ export async function publish(a, input) {
       }
       a.log(`${version} was already on npm with the same content`)
     }
+    // The version is on npm by now. A provenance npm has not made readable yet leaves the GitHub Release to
+    // release:publish, which checks the commit and creates it: expected, so the job does not fail. No provenance
+    // at all still fails it.
     const commit = await /** @type {any} */ (registry).provenanceCommit(settings.package, version, { waitMs: 180000 })
     if (commit === null) {
       throw new ActionResult('release-deferred', `${version} on npm has no provenance; release:publish checks its commit and adds the GitHub Release`)
     }
     if (commit === undefined) {
-      throw new ActionResult('release-deferred', `the provenance of ${version} could not be read yet; run release:publish to add the GitHub Release`)
+      throw new ActionResult('release-deferred', `the provenance of ${version} could not be read yet; run release:publish to add the GitHub Release`, { fail: false })
     }
     if (commit !== a.sha) {
       throw new ActionResult('commit-mismatch', `${version} on npm was built from ${commit.slice(0, 12)}, not from the tagged commit ${a.sha.slice(0, 12)}`)
