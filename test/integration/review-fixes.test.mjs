@@ -861,6 +861,23 @@ test('provenance that cannot be read yet is not taken for no provenance', async 
   assert.equal(p.gh.releaseList.some((r) => r.tagName === '1.0.0-rc.1'), false)
 })
 
+test('a provenance the run cannot read yet does not fail the run; the CLI adds the GitHub Release later', async (t) => {
+  const p = await setupProject({ version: '1.0.0' })
+  t.after(() => p.dispose())
+  const folder = await startRelease(p, '1.0.0', '1.0.0')
+  p.registry.provenanceUnreadable = true
+  await p.cli('publish', [pick(/^rc/)], { cwd: folder })
+  const run = p.gh.runList.filter((r) => r.headBranch === '1.0.0-rc.1').at(-1)
+  const job = run.jobs.find((/** @type {any} */ j) => j.name === 'publish')
+  assert.equal(job.conclusion, 'success')
+  assert.equal(job.annotations[0].level, 'notice')
+  assert.match(job.annotations[0].message, /^release-deferred: the provenance of 1\.0\.0-rc\.1 could not be read yet/)
+  assert.equal(p.gh.releaseList.some((r) => r.tagName === '1.0.0-rc.1'), false)
+  p.registry.provenanceUnreadable = false
+  await p.cli('publish', [{ match: 'What do you want to publish?', answer: (/** @type {any} */ c) => /1\.0\.0-rc\.1 is released but its GitHub Release is missing/.test(c.label) }])
+  assert.equal(p.gh.releaseList.some((r) => r.tagName === '1.0.0-rc.1'), true)
+})
+
 test('a release branch switched to in the main folder: cancel stops before any change', async (t) => {
   const p = await setupProject({ version: '1.0.0' })
   t.after(() => p.dispose())
