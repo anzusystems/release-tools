@@ -88,6 +88,9 @@ runs:
       uses: actions/setup-node@v5
       with:
         node-version: ${{ steps.validate.outputs.node-version }}
+        # setup-node v5 caches by the project's `packageManager` and asks the global yarn 1 for its cache, which fails
+        # for yarn 2+ before the build step enables corepack.
+        package-manager-cache: false
 
     - id: build
       name: Install, check, build and pack
