@@ -1,12 +1,11 @@
 // @ts-check
 import { readFile, writeFile, mkdir, rename, readdir, stat, copyFile, rm } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
-import { join, relative, posix } from 'node:path'
+import { join, relative } from 'node:path'
 import { run, sh } from '../lib/exec.mjs'
 import { detectPackageManager, ciInstall, defaultBuild, packCommand } from '../lib/pm.mjs'
 import { readTgz, sha512Hex } from '../lib/tar.mjs'
 import { checkManifest, verifyPack, compareWithCandidate, tarballName } from '../lib/package-check.mjs'
-import { absolutizeLinks } from '../lib/changelog.mjs'
 import { composeBody } from '../lib/release-body.mjs'
 import { ActionResult, ARTIFACT_SCHEMA, asMessage } from './common.mjs'
 
@@ -103,18 +102,7 @@ export async function build(a, statePath, artifactDir) {
     }
   }
 
-  const devBody =
-    s.kind === 'dev' && tarball
-      ? composeBody({
-          repo: a.repo,
-          tag: s.tag,
-          commit: a.sha,
-          changelog: null,
-          branch: await branchOf(a),
-          installLine: `"${s.settings.package}": "https://github.com/${a.repo}/releases/download/${s.tag}/${tarball}"`,
-        })
-      : null
-  await writeFile(join(artifactDir, 'body.md'), devBody ?? body)
+  await writeFile(join(artifactDir, 'body.md'), body)
   await writeFile(
     join(artifactDir, 'meta.json'),
     JSON.stringify({ schema: ARTIFACT_SCHEMA, version: s.version, tag: s.tag, kind: s.kind, commit: a.sha, tarball, sha512 }, null, 2),
@@ -129,33 +117,8 @@ export async function build(a, statePath, artifactDir) {
  * @param {any} s
  */
 async function releaseText(a, s) {
-  let changelog = null
-  if (s.changelogPath && s.kind !== 'dev') {
-    const text = await readFile(join(a.workspace, s.changelogPath), 'utf8').catch(() => null)
-    if (text !== null) changelog = absolutizeLinks(text, { repo: a.repo, ref: s.tag, fileDir: posix.dirname(s.changelogPath) })
-  }
-  return composeBody({
-    repo: a.repo,
-    tag: s.tag,
-    commit: a.sha,
-    changelog,
-    changelogPath: s.changelogPath,
-    branch: await branchOf(a),
-    dev: s.kind === 'dev',
-  })
-}
-
-/**
- * A branch on GitHub whose head is the tagged commit, for the text of prereleases and dev builds.
- * @param {import('./common.mjs').ActionEnv} a
- */
-async function branchOf(a) {
-  const r = await run('git', ['for-each-ref', `--points-at=${a.sha}`, '--format=%(refname:strip=3)', 'refs/remotes/origin/'], {
-    cwd: a.workspace,
-    allowFail: true,
-  })
-  const names = r.stdout.split('\n').filter((n) => n && n !== 'HEAD')
-  return names.find((n) => n.startsWith('release/') || n.startsWith('hotfix/')) ?? names[0] ?? null
+  const exists = !!s.changelogPath && s.kind !== 'dev' && (await readFile(join(a.workspace, s.changelogPath), 'utf8').catch(() => null)) !== null
+  return composeBody({ repo: a.repo, tag: s.tag, changelogPath: exists ? s.changelogPath : null })
 }
 
 /**

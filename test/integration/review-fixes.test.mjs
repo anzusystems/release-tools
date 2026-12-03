@@ -891,7 +891,7 @@ test('a release branch switched to in the main folder: cancel stops before any c
   assert.ok(await p.gh.branchSha('release/1.0.0'))
 })
 
-test('a prerelease with a changelog of headings only: the GitHub Release gets the branch and the commit', async (t) => {
+test('a prerelease with a changelog of headings only: the GitHub Release has only the metadata, no link and no commit', async (t) => {
   const p = await setupProject({ version: '1.0.0' })
   t.after(() => p.dispose())
   await p.cli('start', [{ match: 'What do you want to start?', answer: '1.0.0' }])
@@ -901,8 +901,8 @@ test('a prerelease with a changelog of headings only: the GitHub Release gets th
   })
   const rel = p.gh.releaseList.find((r) => r.tagName === '1.0.0-rc.1')
   assert.ok(rel)
-  assert.doesNotMatch(rel.body, /^### /m)
-  assert.match(rel.body, new RegExp((await p.gh.tag('1.0.0-rc.1'))?.commit.slice(0, 7) ?? 'x'))
+  assert.match(rel.body, /^<!-- release-tools\n/)
+  assert.doesNotMatch(rel.body, /\/commit\/|\[Changelog file\]/)
 })
 
 test('a re-run of the publishing job that fails again: the tag is created again (a new build)', async (t) => {

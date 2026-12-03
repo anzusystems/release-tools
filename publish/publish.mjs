@@ -98,10 +98,10 @@ export async function publish(a, input) {
     // at all still fails it.
     const commit = await /** @type {any} */ (registry).provenanceCommit(settings.package, version, { waitMs: 180000 })
     if (commit === null) {
-      throw new ActionResult('release-deferred', `${version} on npm has no provenance; release:publish checks its commit and adds the GitHub Release`)
+      throw new ActionResult('release-deferred', `${version} on npm has no provenance; release:publish finish ${version} checks its commit and adds the GitHub Release`)
     }
     if (commit === undefined) {
-      throw new ActionResult('release-deferred', `the provenance of ${version} could not be read yet; run release:publish to add the GitHub Release`, { fail: false })
+      throw new ActionResult('release-deferred', `the provenance of ${version} could not be read yet; release:publish finish ${version} adds the GitHub Release`, { fail: false })
     }
     if (commit !== a.sha) {
       throw new ActionResult('commit-mismatch', `${version} on npm was built from ${commit.slice(0, 12)}, not from the tagged commit ${a.sha.slice(0, 12)}`)
@@ -116,10 +116,10 @@ export async function publish(a, input) {
   const latest = !prerelease && isLatest(version, others)
   let release = existing ?? null
   if (existing?.draft) {
-    a.annotate('notice', 'release-deferred', `the GitHub Release of ${tag.name} is a draft; release:publish publishes it`)
+    a.annotate('notice', 'release-deferred', `the GitHub Release of ${tag.name} is a draft; release:publish finish ${tag.name} publishes it`)
   } else if (!existing && npm && kind !== 'dev' && !tgz) {
     // The build job ran after the version was released and packed nothing: its content cannot be compared here.
-    a.annotate('notice', 'release-deferred', `${version} was released before this run; release:publish adds its GitHub Release`)
+    a.annotate('notice', 'release-deferred', `${version} was released before this run; release:publish finish ${version} adds its GitHub Release`)
   } else if (!existing) {
     const body = await readFile(join(input.artifactDir, 'body.md'), 'utf8')
     release = await a.gh.createRelease({

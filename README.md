@@ -8,6 +8,8 @@ Release flow for anzusystems projects. Two commands release a version, a third o
 | `release:publish` | publishes a prerelease (alpha, beta, rc), a dev build, or the final version, which it merges into `main` after publishing |
 | `release:cleanup` | deletes dev builds and tags that never became a release |
 
+Without arguments a command asks in the terminal; every question can be answered by an argument instead, e.g. `yarn release:start minor`, `yarn release:publish final --bypass`. `--help` lists them, [the guide](docs/guide.md#arguments) explains them.
+
 Every release starts with a pushed version tag and is checked, built and published by GitHub Actions from exactly the tagged commit. The changelog is written by people, one file per version. Nobody creates branches, tags or GitHub Releases by hand, and the tool never pushes to `main`.
 
 **All situations, checks and what happens in detail: [docs/guide.md](docs/guide.md).**
@@ -49,7 +51,7 @@ On your computer you need Node 22.14+, git 2.38+, `gh` logged in with the scopes
 
 ## What it covers
 
-Releases of the latest line (patch, minor, major), prereleases from a release branch or any branch, dev builds of any branch (GitHub only, never npm), hotfixes of older lines from their last tag, a tested prerelease before a stable version (`requireTestedPrerelease`), npm, pnpm and yarn 4+, projects with and without npm. Every command can be run again after a failure and continues where it stopped; nothing changes before all checks pass.
+Releases of the latest line (patch, minor, major), prereleases from a release branch or any branch, dev builds of any branch (GitHub only, never npm), hotfixes of older lines from their last tag, an optional or required (`requireTestedPrerelease`) tested prerelease before a stable version, npm, pnpm and yarn 4+, projects with and without npm. Every command can be run again after a failure and continues where it stopped; nothing changes before all checks pass.
 
 ## Development
 

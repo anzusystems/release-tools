@@ -10,7 +10,6 @@ import {
   releasedEntries,
   replaceIndexBlock,
   rebuildIndex,
-  absolutizeLinks,
   otherUnreleased,
   DEFAULT_TEMPLATE,
 } from '../../lib/changelog.mjs'
@@ -63,33 +62,6 @@ test('index block is inserted after the first paragraph when missing', () => {
     '# Changelog\n\nChanges are tracked from 2.0.0 on.\n\n- [2.0.0](doc/changelog/2.0.0.md) — 2026-10-01\n\nNotes of the releases up to 1.46.0: [link](https://x).\n',
   )
   assert.equal(replaceIndexBlock('# Changelog\n', ['- [1.0.0](doc/changelog/1.0.0.md) — 2026-10-01']), '# Changelog\n\n- [1.0.0](doc/changelog/1.0.0.md) — 2026-10-01\n')
-})
-
-test('relative links become absolute at the tag; code is left alone', () => {
-  const md = [
-    'See [the README](../../README.md#versioning) and [upgrade](./upgrade.md).',
-    '![logo](../img/logo.png "Logo")',
-    'Absolute [x](https://example.com) and [anchor](#top) and [mail](mailto:a@b.c).',
-    '`[code](not/a/link.md)` stays; [y](/doc/root.md) is repository-absolute.',
-    '```',
-    '[in fence](a.md)',
-    '```',
-    '[ref]: ../other.md',
-  ].join('\n')
-  const out = absolutizeLinks(md, { repo: 'o/r', ref: '3.1.0', fileDir: 'doc/changelog' })
-  assert.equal(
-    out,
-    [
-      'See [the README](https://github.com/o/r/blob/3.1.0/README.md#versioning) and [upgrade](https://github.com/o/r/blob/3.1.0/doc/changelog/upgrade.md).',
-      '![logo](https://github.com/o/r/raw/3.1.0/doc/img/logo.png "Logo")',
-      'Absolute [x](https://example.com) and [anchor](#top) and [mail](mailto:a@b.c).',
-      '`[code](not/a/link.md)` stays; [y](https://github.com/o/r/blob/3.1.0/doc/root.md) is repository-absolute.',
-      '```',
-      '[in fence](a.md)',
-      '```',
-      '[ref]: https://github.com/o/r/blob/3.1.0/doc/other.md',
-    ].join('\n'),
-  )
 })
 
 test('changelog files of other unreleased versions', () => {

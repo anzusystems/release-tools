@@ -210,12 +210,15 @@ test('merged by hand before the release and the checks fail: the fix goes throug
   await p.gh.mergeInto(p.gh.openPull('release/1.1.0'), 'merge', 'Merge pull request', 'someone')
   const mainBefore = await git(p.work, ['rev-parse', 'refs/heads/main'])
   const inMain = { match: 'What do you want to publish?', answer: (/** @type {any} */ c) => /main holds 1\.1\.0/.test(c.label) }
-  await p.cli('publish', [inMain, { match: 'Tag the code in main', answer: true }])
+  await assert.rejects(p.cli('publish', [inMain, { match: 'Tag the code in main', answer: true }]), (/** @type {any} */ e) => {
+    assert.match(e.message, /1\.1\.0 is not released/)
+    assert.match(e.hint, /Put the fix into release\/1\.1\.0/)
+    return true
+  })
   assert.equal(p.registry.store.has('1.1.0'), false, 'the checks failed')
-  assert.match(p.lastUi?.text() ?? '', /Put the fix into release\/1\.1\.0/)
   assert.equal(await git(p.work, ['rev-parse', 'refs/heads/main']), mainBefore, 'the local main never moves')
   await p.commit(folder, { FAIL: null }, 'fix the checks')
-  await p.cli('publish', [FINAL], { cwd: folder })
+  await assert.rejects(p.cli('publish', [FINAL], { cwd: folder }), /1\.1\.0 is not released yet/)
   assert.ok(p.gh.openPull('release/1.1.0'), 'a new pull request with the fix')
   await p.cli('publish', [FINAL], { cwd: folder })
   assert.ok(p.registry.store.has('1.1.0'))
