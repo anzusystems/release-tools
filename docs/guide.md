@@ -15,11 +15,48 @@ You need Node 22.14+, git 2.38+, `gh` logged in with the scopes `repo` and `work
 | `yarn release:cleanup` | deletes dev builds and tags that never became a release: all of them, or those older than a given number of days |
 | `init` (run through npx, see [Running with npx](#running-with-npx)) | once per project: writes the release workflow, `release.config.json` and the aliases |
 
+Each command asks what to do, or takes it from [arguments](#arguments): `yarn release:publish final`.
+
 The commands run this tool through npx from GitHub; it is not published to npm. Nothing is installed in the project. You never create branches, tags or GitHub Releases by hand, and the tool never pushes to `main`.
 
 **Every release starts with a pushed version tag** and is checked, built and published by GitHub Actions from exactly the tagged commit — never on your machine. A final version is tagged on the approved release pull request; the pull request is merged into `main` only after the version is published, so `main` always holds released code. Dev builds never reach npm.
 
 A project that does not publish to npm (an application, `"publish": "none"`) gets the same branches, versions, tags, checks, changelog and GitHub Releases, just without npm.
+
+## Arguments
+
+Without arguments a command asks in the terminal. Arguments answer its questions instead, so an agent or a script runs it without a terminal. A question that is left without an answer when there is no terminal stops the command, changes nothing more, and names the argument that answers it. `yarn release:publish --help` lists them all.
+
+| Command | Arguments |
+|---|---|
+| `release:start` | `patch`, `minor`, `major` or `X.Y.Z`: a new release from `main`<br>`hotfix X.Y.Z`: a hotfix of an older version, X.Y.Z is the hotfix<br>`cancel X.Y.Z`: cancel an open release<br>`delete X.Y.Z`: delete what is left of a released version |
+| `release:publish` | in the folder of a release: `final`, `rc`, `beta`, `alpha` or `dev [name]`<br>on another branch: `dev [name]`, or `rc`, `beta`, `alpha` with `X.Y.Z`<br>`finish X.Y.Z`: finish what an interrupted command left of X.Y.Z<br>`--release X.Y.Z` with one of the above: an open release from outside its folder |
+| `release:cleanup` | `all`, or `<days>`: only what is older |
+
+The other questions are answered by `--x` (yes), `--no-x` (no) or `--x <value>`. The ones you meet in a normal release:
+
+| Argument | Answers |
+|---|---|
+| `--bypass` | final: release and merge without the approval, when only the approval is missing and you may bypass |
+| `--open-prs close` | final, cancel: close the open pull requests into the branch (`stop`, or the branch to retarget them to) |
+| `--confirm-delete` | `start delete`, `cleanup`: delete for good |
+| `--discard` | cancel: throw away the work of the release that is not released |
+| `--delete-folder` | final: delete the folder and the branch together with what is not released |
+
+`--rerun`, `--retag`, `--build-failed rerun` and `--tag-main` start a new build, so they answer only once per run: when the build fails again, the command asks again, and without a terminal it stops; run it again with the same argument for one more build. `--release X.Y.Z` always means that release: if it offers nothing of what you asked for, the command stops instead of picking something of the folder.
+
+An agent or a script runs `release:publish final` in the background: it waits for the approval of the release pull request and for GitHub Actions, minutes or hours. When a command stops, its last lines name the exact command to run next; anything else they ask for (a fix, a comparison, a decision) is for the person. The answers that skip an approval or throw work away (`--bypass`, `--tag-main`, `--discard`, `--delete-folder`, `--confirm-delete`) are for the person to give, not for an agent to add on its own.
+
+`--dry-run` runs the checks and prints what would change, without changing anything. With npm put `--` before the arguments: `npm run release:publish -- final`.
+
+```sh
+yarn release:start minor
+yarn release:publish rc                    # in the folder of the release
+yarn release:publish final --bypass
+yarn release:publish rc --release 3.1.0    # from the main checkout
+yarn release:publish dev new-filter
+yarn release:cleanup 30 --confirm-delete
+```
 
 ## Rules
 
@@ -30,10 +67,10 @@ A project that does not publish to npm (an application, `"publish": "none"`) get
 
 ## New version: patch, minor, major
 
-1. `yarn release:start` → pick patch, minor or major.
+1. `yarn release:start` → pick patch, minor or major (`yarn release:start minor`).
 2. In the folder it opened, merge what belongs in the release and write the changelog.
-3. If the project requires a tested prerelease (`requireTestedPrerelease`), publish an rc first and let it be tested.
-4. `yarn release:publish` → final.
+3. Optionally publish an rc first and let it be tested (`yarn release:publish rc`). A project with `requireTestedPrerelease` requires one.
+4. `yarn release:publish` → final (`yarn release:publish final`).
 
 <details>
 <summary>What happens in detail</summary>
@@ -98,11 +135,11 @@ The branch must contain the release workflow, i.e. come from `main` after the pr
 |---|---|---|
 | npm | the version; the npm tag `beta` (`alpha`, `rc`) moves to it, never back to a lower version. `latest` never moves | nothing |
 | git | the tag on the commit it was built from | the tag on the commit it was built from |
-| GitHub | a Release marked Pre-release, never Latest, with the changelog file as it was at that moment (or the branch and commit, when there is no changelog file yet) | a Release marked Pre-release with the built package (`.tgz`) and the line to put in an admin's `package.json` |
+| GitHub | a Release marked Pre-release, never Latest, with a link to the changelog file at its tag (none while the file has nothing but headings) | a Release marked Pre-release with the built package (`.tgz`); `release:publish dev` prints the line to put in an admin's `package.json` |
 | checks before publishing | the project's checks must pass | only the build has to pass |
 | when it fails | nothing reaches npm; the next attempt gets the next number | nothing is published; the next attempt gets a new time or name |
 | later | stays forever, also after the final 3.1.0 or a cancelled release | stays until `yarn release:cleanup` deletes it |
-| admins using it | pin the exact version: `"@anzusystems/common-admin": "3.1.0-beta.2"` | use the URL from its GitHub Release; once the build is deleted, installing from that URL fails |
+| admins using it | pin the exact version: `"@anzusystems/common-admin": "3.1.0-beta.2"` | use the line `release:publish dev` printed (the URL of the package in its GitHub Release); once the build is deleted, installing from that URL fails |
 
 <details>
 <summary>Ids and version numbers</summary>
@@ -149,9 +186,9 @@ It shows what it will delete and asks for confirmation. It skips tags that have 
 
 The latest is 3.0.0, but some admins still use 2.30.1.
 
-1. `yarn release:start` → Hotfix → `2.30.1 → 2.30.2`.
+1. `yarn release:start` → Hotfix → `2.30.1 → 2.30.2` (`yarn release:start hotfix 2.30.2`).
 2. In the folder it opened, put in the fix — cherry-pick it from `main`, merge a branch, or write it there — and write the changelog. Don't merge `main` into a hotfix branch.
-3. If the project requires a tested prerelease, `yarn release:publish` → rc first.
+3. Optionally `yarn release:publish` → rc first; a project with `requireTestedPrerelease` requires one.
 4. `yarn release:publish` → final.
 
 `latest` stays at 3.0.0. If the bug is in the latest version too, fix it there with a patch release as well.
@@ -296,11 +333,11 @@ The project's release workflow (in common-admin `.github/workflows/release-packa
 
 It runs in two jobs:
 - `build`, with no access to publishing and with the project's settings from the commit: it validates the tag (a final must contain the previous release; a hotfix must be the next patch and must not contain a newer line), installs, runs the project's setup and checks (`ci.setup`, `ci.checks`; not for a dev build), builds and packs. It checks that the version inside the package is right, the content of the package (`pack.verify`) and, for a stable version with `requireTestedPrerelease`, that it is the same as the rc recorded in the tag.
-- `publish`, without the project's code and with a fixed environment set by the tool: it verifies that the package is the one `build` produced, checks its `package.json` again and that the tag is still exactly the one `build` saw, runs `npm publish`, checks that npm recorded the tagged commit, creates the GitHub Release, then checks the registry (integrity and npm tags) and reports a mismatch as a warning. When the version is already on npm with another content than the package of the run, the run ends with an error and no GitHub Release; `release:publish` does not add it either and stops with the link to the run. If the package on npm is right after all, create the GitHub Release by hand (`gh release create X.Y.Z --verify-tag`) and run `release:publish` again.
+- `publish`, without the project's code and with a fixed environment set by the tool: it verifies that the package is the one `build` produced, checks its `package.json` again and that the tag is still exactly the one `build` saw, runs `npm publish`, checks that npm recorded the tagged commit, creates the GitHub Release, then checks the registry (integrity and npm tags) and reports a mismatch as a warning. When the version is already on npm with another content than the package of the run, the run ends with an error and no GitHub Release; `release:publish` does not add it either and stops with the link to the run. If the package on npm is right after all, create the GitHub Release by hand (`gh release create X.Y.Z --verify-tag`); for a final then run `release:publish finish X.Y.Z`, a prerelease needs nothing more.
 
 All release runs of the project wait in one queue, first in, first out (GitHub keeps up to 100 waiting). When the version is already on npm, a run only adds what is missing; the GitHub Release of a version released before the run started is added by `release:publish`.
 
-Relative links in the changelog are turned into absolute links at the tag in the GitHub Release, where relative links would not work.
+The text of a GitHub Release is only a link to the changelog file at the tag, followed by the tool's metadata in an HTML comment that GitHub does not show (commit, kind, run). The changelog text is not copied into it.
 
 | Version | npm tag | GitHub Release |
 |---|---|---|

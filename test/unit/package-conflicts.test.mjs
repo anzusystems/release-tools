@@ -5,7 +5,7 @@ import { gzipSync } from 'node:zlib'
 import { checkManifest, compareWithCandidate, verifyPack, tarballName } from '../../lib/package-check.mjs'
 import { rootVersionLines, setRootVersion, resolveVersionConflict, resolveIndexConflict } from '../../lib/conflicts.mjs'
 import { readTgz, integrity } from '../../lib/tar.mjs'
-import { formatFooter, parseFooter, withFooter, composeBody, stripHeader } from '../../lib/release-body.mjs'
+import { formatFooter, parseFooter, withFooter, composeBody } from '../../lib/release-body.mjs'
 import { parseConfig, repoSettings, buildSettings } from '../../lib/config.mjs'
 import { detectPackageManager, ciInstall, packCommand } from '../../lib/pm.mjs'
 import { tagAge } from '../../publish/validate.mjs'
@@ -112,8 +112,17 @@ test('Release footer: last block wins, unknown keys ignored', () => {
   assert.equal(parseFooter(`${formatFooter({ commit: 'c'.repeat(40) })}`)?.runId, null)
   assert.equal(parseFooter('<!-- release-tools\ncommit: nope\nnew-key: 1\n-->')?.commit, null)
   assert.equal(parseFooter('no footer'), null)
-  assert.equal(stripHeader('3.1.0 — 2026-09-25\n===\n\nBody\n').trim(), 'Body')
-  assert.match(composeBody({ repo: 'o/r', tag: '3.1.0-beta.1', commit: 'c', changelog: null, branch: 'release/3.1.0' }), /no changelog yet/)
+})
+
+// The text of the changelog, the commit and how to install a dev build stay out of the Release.
+test('Release body: only the link to the changelog file and the footer', () => {
+  const footer = { commit: 'a'.repeat(40), kind: 'final' }
+  assert.equal(
+    withFooter(composeBody({ repo: 'o/r', tag: '3.1.0', changelogPath: 'doc/changelog/3.1.0.md' }), footer),
+    `[Changelog file](https://github.com/o/r/blob/3.1.0/doc/changelog/3.1.0.md)\n\n${formatFooter(footer)}\n`,
+  )
+  assert.equal(withFooter(composeBody({ repo: 'o/r', tag: '3.1.0-dev.x', changelogPath: null }), footer), `${formatFooter(footer)}\n`)
+  assert.equal(parseFooter(withFooter('', footer))?.commit, 'a'.repeat(40))
 })
 
 test('configuration: defaults, validation, unknown keys ignored', () => {
