@@ -135,7 +135,7 @@ The branch must contain the release workflow, i.e. come from `main` after the pr
 |---|---|---|
 | npm | the version; the npm tag `beta` (`alpha`, `rc`) moves to it, never back to a lower version. `latest` never moves | nothing |
 | git | the tag on the commit it was built from | the tag on the commit it was built from |
-| GitHub | a Release marked Pre-release, never Latest, with a link to the changelog file at its tag (none while the file has nothing but headings) | a Release marked Pre-release with the built package (`.tgz`); `release:publish dev` prints the line to put in an admin's `package.json` |
+| GitHub | a Release marked Pre-release, never Latest, with the link Changelog to its changelog file in `main`, which works once the final is in `main` (none while the file has nothing but headings) | a Release marked Pre-release with the built package (`.tgz`); `release:publish dev` prints the line to put in an admin's `package.json` |
 | checks before publishing | the project's checks must pass | only the build has to pass |
 | when it fails | nothing reaches npm; the next attempt gets the next number | nothing is published; the next attempt gets a new time or name |
 | later | stays forever, also after the final 3.1.0 or a cancelled release | stays until `yarn release:cleanup` deletes it |
@@ -337,7 +337,7 @@ It runs in two jobs:
 
 All release runs of the project wait in one queue, first in, first out (GitHub keeps up to 100 waiting). When the version is already on npm, a run only adds what is missing; the GitHub Release of a version released before the run started is added by `release:publish`.
 
-The text of a GitHub Release is only a link to the changelog file at the tag, followed by the tool's metadata in an HTML comment that GitHub does not show (commit, kind, run). The changelog text is not copied into it.
+The text of a GitHub Release is only the link Changelog to the changelog file in `main`, not at the tag, so a changelog fixed in `main` after the release shows in the Release (the file of a hotfix once the pull request `docs: changelog X.Y.Z` is merged), followed by the tool's metadata in an HTML comment that GitHub does not show (commit, kind, run). The changelog text is not copied into it.
 
 | Version | npm tag | GitHub Release |
 |---|---|---|
