@@ -902,7 +902,7 @@ test('a prerelease with a changelog of headings only: the GitHub Release has onl
   const rel = p.gh.releaseList.find((r) => r.tagName === '1.0.0-rc.1')
   assert.ok(rel)
   assert.match(rel.body, /^<!-- release-tools\n/)
-  assert.doesNotMatch(rel.body, /\/commit\/|\[Changelog file\]/)
+  assert.doesNotMatch(rel.body, /\/commit\/|\[Changelog\]/)
 })
 
 test('a re-run of the publishing job that fails again: the tag is created again (a new build)', async (t) => {

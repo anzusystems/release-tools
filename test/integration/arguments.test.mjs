@@ -26,7 +26,7 @@ test('arguments: start, an rc, a dev build and the final, without a question', a
   await run(p, 'publish', { args: ['final'] }, folder)
   assert.ok(p.registry.store.has('1.0.0'))
   const rel = p.gh.releaseList.find((r) => r.tagName === '1.0.0')
-  assert.match(rel?.body ?? '', /^\[Changelog file\]\(https:\/\/github\.com\/test\/pkg\/blob\/1\.0\.0\/doc\/changelog\/1\.0\.0\.md\)\n\n<!-- release-tools\n/)
+  assert.match(rel?.body ?? '', /^\[Changelog\]\(https:\/\/github\.com\/test\/pkg\/blob\/main\/doc\/changelog\/1\.0\.0\.md\)\n\n<!-- release-tools\n/)
   const devRel = p.gh.releaseList.find((r) => r.tagName.endsWith('.dev.try-it'))
   assert.match(devRel?.body ?? '', /^<!-- release-tools\n/, 'a dev build: the footer only')
 

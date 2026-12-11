@@ -118,7 +118,7 @@ export async function build(a, statePath, artifactDir) {
  */
 async function releaseText(a, s) {
   const exists = !!s.changelogPath && s.kind !== 'dev' && (await readFile(join(a.workspace, s.changelogPath), 'utf8').catch(() => null)) !== null
-  return composeBody({ repo: a.repo, tag: s.tag, changelogPath: exists ? s.changelogPath : null })
+  return composeBody({ repo: a.repo, changelogPath: exists ? s.changelogPath : null })
 }
 
 /**

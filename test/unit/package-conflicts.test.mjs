@@ -115,13 +115,13 @@ test('Release footer: last block wins, unknown keys ignored', () => {
 })
 
 // The text of the changelog, the commit and how to install a dev build stay out of the Release.
-test('Release body: only the link to the changelog file and the footer', () => {
+test('Release body: only the link to the changelog file in main and the footer', () => {
   const footer = { commit: 'a'.repeat(40), kind: 'final' }
   assert.equal(
-    withFooter(composeBody({ repo: 'o/r', tag: '3.1.0', changelogPath: 'doc/changelog/3.1.0.md' }), footer),
-    `[Changelog file](https://github.com/o/r/blob/3.1.0/doc/changelog/3.1.0.md)\n\n${formatFooter(footer)}\n`,
+    withFooter(composeBody({ repo: 'o/r', changelogPath: 'doc/changelog/3.1.0.md' }), footer),
+    `[Changelog](https://github.com/o/r/blob/main/doc/changelog/3.1.0.md)\n\n${formatFooter(footer)}\n`,
   )
-  assert.equal(withFooter(composeBody({ repo: 'o/r', tag: '3.1.0-dev.x', changelogPath: null }), footer), `${formatFooter(footer)}\n`)
+  assert.equal(withFooter(composeBody({ repo: 'o/r', changelogPath: null }), footer), `${formatFooter(footer)}\n`)
   assert.equal(parseFooter(withFooter('', footer))?.commit, 'a'.repeat(40))
 })
 
